@@ -174,6 +174,7 @@ function releaseWorkflowCheck() {
 
 try {
   syntaxCheck();
+  run(process.execPath, ['--test', 'tests/unit/local-storage.test.js']);
   diffCheck();
   manifestReferenceCheck();
   grepCheck();

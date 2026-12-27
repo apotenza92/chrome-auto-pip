@@ -136,7 +136,7 @@
       if (message && message.type === 'auto_pip_blocklist_updated') {
         const nextBlocklist = normalizeBlocklist(message.blocklist) || [];
         AutoPip.state.autoPipSiteBlocklist = nextBlocklist;
-        try { chrome.storage.local.set({ autoPipSiteBlocklist: AutoPip.state.autoPipSiteBlocklist }); } catch (_) { }
+        AutoPip.tryLocalWrite(local => local.set({ autoPipSiteBlocklist: AutoPip.state.autoPipSiteBlocklist }));
         AutoPip.tabSwitch.applyBlocklistToOpenTabs();
         return;
       }

@@ -1,6 +1,7 @@
 importScripts(
   './background/constants.js',
   './background/url-rules.js',
+  './background/storage.js',
   './background/debug.js',
   './background/inject.js',
   './background/tab-switch.js',

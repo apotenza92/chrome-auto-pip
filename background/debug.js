@@ -30,10 +30,10 @@
           : '';
         const lines = text ? text.split('\n') : [];
         lines.push(line);
-        chrome.storage.local.set({
+        AutoPip.tryLocalWrite(local => local.set({
           [STORAGE_KEYS.autoPipDebugLog]: log.slice(-DEBUG_LOG_LIMIT),
           [STORAGE_KEYS.autoPipDebugText]: lines.slice(-DEBUG_LOG_LIMIT).join('\n')
-        });
+        }));
       });
     } catch (_) { }
   }
@@ -65,7 +65,7 @@
       addedAutoPipAttrCount: Number(details.addedAutoPipAttrCount || 0)
     };
 
-    try { chrome.storage.local.set({ [STORAGE_KEYS.autoPipLatestBlocker]: blocker }); } catch (_) { }
+    AutoPip.tryLocalWrite(local => local.set({ [STORAGE_KEYS.autoPipLatestBlocker]: blocker }));
 
     try {
       chrome.action.setBadgeText({ tabId: tab.id, text: '!' });
@@ -85,7 +85,7 @@
       chrome.storage.local.get([STORAGE_KEYS.autoPipLatestBlocker], (data) => {
         const blocker = data && data[STORAGE_KEYS.autoPipLatestBlocker];
         if (!blocker || blocker.tabId === tabId) {
-          chrome.storage.local.remove([STORAGE_KEYS.autoPipLatestBlocker]);
+          AutoPip.tryLocalWrite(local => local.remove([STORAGE_KEYS.autoPipLatestBlocker]));
         }
       });
     } catch (_) { }
