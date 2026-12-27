@@ -30,7 +30,14 @@
     });
   }
 
+  function notifyEmbeddedPiPOnReturn(tabId) {
+    // Only a frame that opened compatibility PiP listens. A missing receiver
+    // is normal, including after navigation or a manual exit.
+    chrome.tabs.sendMessage(tabId, { type: 'auto_pip_tab_return' }).catch(() => {});
+  }
+
   function exitOwnedPiPOnActiveTab(tabId, reason, callback) {
+    notifyEmbeddedPiPOnReturn(tabId);
     injectExitPiPScript(tabId, (results) => {
       const frameValues = getFrameResultValues(results);
       const exited = hasExitedPiP(results);
@@ -68,6 +75,10 @@
       };
 
       if (result.ok === true && (result.status === 'success' || result.status === 'already_active')) {
+        // A fast return may have preceded the frame registering its listener.
+        if (result.status === 'success' && AutoPip.state.currentTab === tabId) {
+          notifyEmbeddedPiPOnReturn(tabId);
+        }
         AutoPip.state.pipActiveTab = tabId;
         clearNativeAutoPipBlocker(tabId, 'compat_request_success');
         debugLog('background', 'compat_request_success', details);

@@ -141,3 +141,76 @@ test('tab switch setting, paused skip, and repeated muted compatibility PiP', as
     server.close();
   }
 });
+
+for (const scenario of ['same', 'cross', 'manual', 'navigated', 'sibling']) {
+  const crossOrigin = scenario !== 'same';
+  test(`tab return respects iframe PiP ownership: ${scenario}`, async ({ context, page }) => {
+    const worker = context.__autoPipExtensionWorker;
+    const host = await startStaticServer();
+    const media = crossOrigin ? await startStaticServer() : host;
+    try {
+      await page.goto(host.baseURL + '/blank.html');
+      const other = await context.newPage();
+      await other.goto(host.baseURL + '/blank.html');
+      await page.bringToFront();
+      await expect.poll(() => worker.evaluate(async () => {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        return tab.id === AutoPip.state.currentTab;
+      })).toBe(true);
+
+      await page.evaluate(src => {
+        const iframe = document.createElement('iframe');
+        iframe.allow = 'picture-in-picture; autoplay';
+        iframe.width = 700;
+        iframe.height = 500;
+        iframe.src = src;
+        document.body.replaceChildren(iframe);
+      }, media.baseURL + '/sample-video.html');
+      await page.frameLocator('iframe').locator('video').click();
+      const frame = page.frames().find(f => f.url().endsWith('/sample-video.html'));
+      await expect.poll(() => videoFlags(frame)).toMatchObject({ playing: true });
+      await other.bringToFront();
+      await expect.poll(() => videoFlags(frame)).toMatchObject({
+        inPictureInPicture: true, compatRequested: true
+      });
+      if (scenario === 'same' || scenario === 'cross') {
+        await page.bringToFront();
+        await expect.poll(() => videoFlags(frame)).toMatchObject({
+          inPictureInPicture: false, playing: true, owned: false
+        });
+        return;
+      }
+
+      await frame.evaluate(() => document.exitPictureInPicture());
+      let manualFrame = frame;
+      if (scenario === 'navigated') {
+        await frame.goto(media.baseURL + '/sample-video.html');
+      } else if (scenario === 'sibling') {
+        await page.evaluate(src => {
+          const sibling = document.createElement('iframe');
+          sibling.allow = 'picture-in-picture; autoplay';
+          sibling.src = src;
+          document.body.appendChild(sibling);
+        }, host.baseURL + '/sample-video.html#sibling');
+        await page.frameLocator('iframe').last().locator('video').waitFor();
+        manualFrame = page.frames().find(f => f.url().endsWith('#sibling'));
+      }
+      await expect.poll(() => videoFlags(manualFrame)).toMatchObject({ playing: true });
+      await manualFrame.evaluate(async () => {
+        const video = document.querySelector('video');
+        // A stale marker alone must not confer ownership of a manual session.
+        video.setAttribute('data-auto-pip-managed', '');
+        await video.requestPictureInPicture();
+      });
+      await page.bringToFront();
+      await expect.poll(() => worker.evaluate(async () => {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        return tab.id === AutoPip.state.currentTab && AutoPip.state.pipActiveTab !== tab.id;
+      })).toBe(true);
+      await expect.poll(() => videoFlags(manualFrame)).toMatchObject({ inPictureInPicture: true });
+    } finally {
+      if (crossOrigin) media.server.close();
+      host.server.close();
+    }
+  });
+}

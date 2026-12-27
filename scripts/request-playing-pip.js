@@ -39,6 +39,20 @@
             ensureAutoPipAttr: true,
             compat: true
         });
+        // The top document cannot see an iframe's PiP element. Keep ownership
+        // in this isolated document only for the lifetime of this PiP session.
+        if (window !== window.top && document.pictureInPictureElement === video) {
+            const onReturn = (message, sender) => {
+                if (sender.id !== chrome.runtime.id || sender.tab || message?.type !== 'auto_pip_tab_return') return;
+                if (document.pictureInPictureElement !== video) return;
+                pip.exitOwned().catch(() => {});
+            };
+            chrome.runtime.onMessage.addListener(onReturn);
+            video.addEventListener('leavepictureinpicture', () => {
+                chrome.runtime.onMessage.removeListener(onReturn);
+                pip.cleanupVideo(video);
+            }, { once: true });
+        }
         return videoLib.result(true, 'success', 'requested_picture_in_picture', path, video);
     } catch (error) {
         return {
