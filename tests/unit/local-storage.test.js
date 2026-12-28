@@ -53,3 +53,70 @@ for (const mode of ['success', 'throw', 'reject']) {
     assert.ok(writes.some(value => value.autoPipDebugLog));
   });
 }
+
+function debugHarness() {
+  const reads = [];
+  const writes = [];
+  const listeners = [];
+  const context = vm.createContext({ chrome: {
+    runtime: {},
+    storage: {
+      onChanged: { addListener: listener => listeners.push(listener) },
+      local: {
+        get: (_, callback) => reads.push(callback),
+        set: value => writes.push(value)
+      }
+    }
+  } });
+  for (const name of ['constants', 'url-rules', 'storage', 'debug']) {
+    vm.runInContext(fs.readFileSync(path.join(root, 'background', name + '.js'), 'utf8'), context);
+  }
+  return {
+    reads, writes,
+    log: () => context.AutoPip.debug.debugLog('fixture', 'check'),
+    toggle(newValue, area = 'local') {
+      for (const listener of listeners) listener({ autoPipDebugEnabled: { newValue } }, area);
+    }
+  };
+}
+
+test('disabled logging skips storage until a local opt-in', () => {
+  const h = debugHarness();
+  h.log();
+  h.reads.shift()({});
+  h.toggle(true, 'sync');
+  for (let i = 0; i < 100; i++) h.log();
+  assert.equal(h.reads.length, 0);
+  h.toggle(true);
+  h.log();
+  h.reads.shift()({ autoPipDebugEnabled: true });
+  assert.equal(h.writes.length, 1);
+  h.toggle(undefined);
+  h.log();
+  assert.equal(h.reads.length, 0);
+});
+
+test('a late read cannot override opt-in or restore a cleared log', () => {
+  const h = debugHarness();
+  h.log();
+  h.toggle(true);
+  h.reads.shift()({ autoPipDebugEnabled: false });
+  h.log();
+  assert.equal(h.reads.length, 1);
+  h.toggle(false);
+  h.toggle(true);
+  h.reads.shift()({ autoPipDebugEnabled: true });
+  assert.equal(h.writes.length, 0);
+  h.log();
+  h.reads.shift()({ autoPipDebugEnabled: true });
+  assert.equal(h.writes.length, 1);
+});
+
+test('a failed lookup does not cache a disabled setting', () => {
+  const h = debugHarness();
+  h.log();
+  h.reads.shift()(undefined);
+  h.log();
+  h.reads.shift()({ autoPipDebugEnabled: true });
+  assert.equal(h.writes.length, 1);
+});
