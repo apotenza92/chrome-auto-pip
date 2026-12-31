@@ -5,15 +5,32 @@
   const { DEBUG_LOG_LIMIT, DEFAULT_ACTION_TITLE, BLOCKED_ACTION_TITLE, STORAGE_KEYS } = AutoPip.constants;
   const { getHostnameFromUrl } = AutoPip.urlRules;
 
+  // Cache only the off state. Enabled writes still verify the stored flag.
+  let disabled = false;
+  let settingsVersion = 0;
+  const changes = root.chrome?.storage?.onChanged;
+  changes?.addListener((updates, area) => {
+    const flag = updates[STORAGE_KEYS.autoPipDebugEnabled];
+    if (area !== 'local' || !flag) return;
+    settingsVersion++;
+    disabled = flag.newValue !== true;
+  });
+
   function debugLog(source, event, details = {}) {
     try {
       if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return;
+      if (disabled) return;
+      const version = settingsVersion;
       chrome.storage.local.get([
         STORAGE_KEYS.autoPipDebugEnabled,
         STORAGE_KEYS.autoPipDebugLog,
         STORAGE_KEYS.autoPipDebugText
       ], (data) => {
-        if (!data || data[STORAGE_KEYS.autoPipDebugEnabled] !== true) return;
+        if (chrome.runtime?.lastError || !data || version !== settingsVersion) return;
+        if (data[STORAGE_KEYS.autoPipDebugEnabled] !== true) {
+          disabled = Boolean(changes);
+          return;
+        }
         const log = Array.isArray(data && data[STORAGE_KEYS.autoPipDebugLog])
           ? data[STORAGE_KEYS.autoPipDebugLog]
           : [];
