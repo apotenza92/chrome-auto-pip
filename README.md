@@ -124,6 +124,8 @@ Artifacts are written to `tmp/local-test-artifacts/`.
 
 **Twitch** and similar sites that embed video players in iframes may require a click or keyboard input on the page before auto-PiP will activate when switching tabs.
 
+When the extension opens PiP for an embedded video on tab switch, returning to the tab exits that session. A manual session opened afterwards stays open.
+
 **Why?** Chrome's auto-PiP has a security requirement that [media must be in the top frame](https://developer.chrome.com/blog/automatic-picture-in-picture-media-playback). When the video is in an iframe (like Twitch's player), Chrome requires a recent user gesture to allow PiP.
 
 **Workaround:** Simply click anywhere on the Twitch page before switching tabs. After that initial interaction, auto-PiP should work. If you return to the tab and want to switch away again, another click may be needed.
