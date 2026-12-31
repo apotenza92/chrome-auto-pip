@@ -143,7 +143,7 @@
     });
 
     if (options.mirrorLocal === true) {
-      try { chrome.storage.local.set({ autoPipOnTabSwitch: state.autoPipOnTabSwitch }); } catch (_) { }
+      AutoPip.tryLocalWrite(local => local.set({ autoPipOnTabSwitch: state.autoPipOnTabSwitch }));
     }
 
     if (state.autoPipOnTabSwitch) {
@@ -158,7 +158,7 @@
     AutoPip.tabSwitch.cleanupAutoPipOnAllTabs();
     AutoPip.tabSwitch.setTargetTab(null);
     state.pipActiveTab = null;
-    try { chrome.storage.local.remove([STORAGE_KEYS.autoPipLatestBlocker]); } catch (_) { }
+    AutoPip.tryLocalWrite(local => local.remove([STORAGE_KEYS.autoPipLatestBlocker]));
     if (changed) state.prevTab = null;
   }
 
@@ -189,7 +189,7 @@
       const nextBlocklist = normalizeBlocklist(changes.autoPipSiteBlocklist.newValue) || [];
       AutoPip.state.autoPipSiteBlocklist = nextBlocklist;
       if (namespace === 'sync') {
-        try { chrome.storage.local.set({ autoPipSiteBlocklist: AutoPip.state.autoPipSiteBlocklist }); } catch (_) { }
+        AutoPip.tryLocalWrite(local => local.set({ autoPipSiteBlocklist: AutoPip.state.autoPipSiteBlocklist }));
       }
       AutoPip.tabSwitch.applyBlocklistToOpenTabs();
     }
