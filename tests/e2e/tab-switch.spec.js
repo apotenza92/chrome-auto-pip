@@ -149,6 +149,7 @@ for (const scenario of ['same', 'cross', 'manual', 'navigated', 'sibling']) {
     const host = await startStaticServer();
     const media = crossOrigin ? await startStaticServer() : host;
     try {
+      await worker.evaluate(() => AutoPip.state.settingsReady);
       await page.goto(host.baseURL + '/blank.html');
       const other = await context.newPage();
       await other.goto(host.baseURL + '/blank.html');

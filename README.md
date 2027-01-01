@@ -91,34 +91,11 @@ Debug logging is off by default. To collect logs, open the extension options, tu
 
 ## Testing
 
-Local regression tests run on this Mac with Playwright Chromium and the unpacked extension side-loaded into a temporary profile.
+Run `npm test` on the Mac. Static checks run on the host. Browser tests run only in the Parallels Ubuntu guest under Xvfb. The default VM is `Ubuntu 24.04.3 ARM64`. Set `AUTO_PIP_VM` to use another prepared Parallels Ubuntu guest.
 
-```bash
-npm install
-npm run test:local
-```
+The guest needs Parallels Tools, the `parallels` user, Node 24 on PATH or in `~/.local/share/auto-pip-node/bin`, npm, Git, curl, unzip, Xvfb, Openbox, xauth and Playwright Chromium system dependencies. The runner copies the test files into a temporary guest directory and removes it after the run.
 
-Additional local checks:
-
-```bash
-npm run test:local:static   # syntax, manifest references, defaults, removed-cruft checks
-npm run test:local:cpu      # high-churn CPU regression benchmark
-npm run test:local:all      # static + fixture E2E + site smoke + CPU benchmark
-```
-
-Real website smoke tests are opt-in:
-
-```bash
-AUTO_PIP_REAL_SITES=1 npm run test:local:sites
-```
-
-Useful environment variables:
-- `AUTO_PIP_LOCAL_BROWSER=chromium`
-- `AUTO_PIP_LOCAL_EXECUTABLE=/path/to/browser`
-- `AUTO_PIP_REAL_SITES=1`
-- `AUTO_PIP_KEEP_PROFILE=1`
-
-Artifacts are written to `tmp/local-test-artifacts/`.
+Use `npm run test:static` for static checks alone, `npm run test:local:cpu` for the VM benchmark and `AUTO_PIP_REAL_SITES=1 npm run test:local:sites` for optional VM site checks.
 
 ### Sites Requiring User Interaction
 

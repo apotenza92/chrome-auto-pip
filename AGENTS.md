@@ -1,5 +1,7 @@
 # AGENTS
 
+Run all Auto PiP browser tests in a VM. Never launch test browsers directly on the host Mac, even headless. Use `npm test` for the Parallels Ubuntu guest. If unavailable, repair the guest or report the blocker. Static checks may run on the host.
+
 This is a buildless Chrome Manifest V3 extension. This file is the durable source
 of repository instructions for coding agents.
 

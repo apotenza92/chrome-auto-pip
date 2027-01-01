@@ -198,6 +198,7 @@ async function waitForExtensionWorker(context, timeoutMs = 45000) {
 }
 
 async function launchLocalContext(options = {}) {
+  require('./vm').requireGuest();
   const browserConfig = resolveLocalBrowserConfig();
   if (!browserConfig.ok) {
     return {
