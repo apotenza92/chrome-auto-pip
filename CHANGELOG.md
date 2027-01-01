@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [2.0.2] - 2027-01-01
+
+### Fixed
+
+- Exit automatic picture-in-picture when you return to a tab with an embedded video.
+- Handle failed local storage writes and avoid repeated log reads when debugging is off.
+
 ## [2.0.1] - 2026-07-22
 
 ### Fixed
